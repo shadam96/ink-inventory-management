@@ -1031,6 +1031,10 @@ export function PickingPage() {
   const { user } = useAuthStore()
   const isCustomer = user?.role === 'customer'
 
+  // Until the user loads we can't tell which view applies; mounting the
+  // staff view for a customer would fire staff-only requests.
+  if (!user) return null
+
   return (
     <div className="space-y-6">
       <Header title={isCustomer ? t('picking.customerHeader') : t('picking.title')} />

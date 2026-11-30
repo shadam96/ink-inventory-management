@@ -64,3 +64,27 @@ describe('api.ts 401 refresh single-flight', () => {
     expect(localStorage.getItem('access_token')).toBe('new-token')
   })
 })
+
+describe('api.ts login 401', () => {
+  it('does not refresh or redirect when the login request itself returns 401', async () => {
+    server.use(
+      http.post(`${API_BASE}/auth/login`, () =>
+        HttpResponse.json({ detail: 'bad creds' }, { status: 401 }),
+      ),
+    )
+    localStorage.setItem('refresh_token', 'valid-refresh-token')
+    refreshCallCount = 0
+    const hrefSet: string[] = []
+    const original = window.location
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, set href(v: string) { hrefSet.push(v) }, get href() { return 'http://localhost/' } },
+    })
+    await expect(api.post('/auth/login', { username: 'a', password: 'b' })).rejects.toMatchObject({
+      response: { status: 401 },
+    })
+    Object.defineProperty(window, 'location', { configurable: true, value: original })
+    expect(hrefSet).toEqual([])
+    expect(refreshCallCount).toBe(0)
+  })
+})

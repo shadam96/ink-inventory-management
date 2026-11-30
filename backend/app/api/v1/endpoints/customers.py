@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import CurrentUser, DbSession, ManagerUser
+from app.api.deps import DbSession, ManagerUser, StaffUser
 from app.models.customer import Customer, CustomerMachine
 from app.schemas.customer import CustomerCreate, CustomerResponse, CustomerUpdate
 from app.schemas.common import PaginatedResponse, MessageResponse
@@ -17,7 +17,7 @@ router = APIRouter()
 @router.get("", response_model=PaginatedResponse[CustomerResponse])
 async def list_customers(
     db: DbSession,
-    current_user: CurrentUser,
+    current_user: StaffUser,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     search: Optional[str] = None,
@@ -92,7 +92,7 @@ async def create_customer(
 async def get_customer(
     customer_id: UUID,
     db: DbSession,
-    current_user: CurrentUser,
+    current_user: StaffUser,
 ) -> CustomerResponse:
     """Get customer by ID"""
     result = await db.execute(

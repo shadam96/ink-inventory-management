@@ -51,10 +51,24 @@ async function refreshAccessToken(): Promise<string> {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config
+    const originalRequest = error.config as
+      | (typeof error.config & { _retried?: boolean })
+      | undefined
+
+    // A 401 from the login endpoint means wrong credentials, not an
+    // expired session - let the caller show the error instead of trying
+    // to refresh and hard-redirecting. A request that already got a fresh
+    // token and still 401s must not loop through refresh again.
+    const isLoginRequest = originalRequest?.url?.includes('/auth/login')
 
     // Handle 401 - try token refresh
-    if (error.response?.status === 401 && originalRequest) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !isLoginRequest &&
+      !originalRequest._retried
+    ) {
+      originalRequest._retried = true
       try {
         if (!refreshPromise) {
           refreshPromise = refreshAccessToken().finally(() => {

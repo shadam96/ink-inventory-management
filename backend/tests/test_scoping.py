@@ -697,3 +697,25 @@ async def test_customer_without_linked_customer_sees_no_stock(
         headers=headers,
     )
     assert suggestions.json()["suggestions"] == []
+
+
+@pytest.mark.asyncio
+async def test_customer_role_cannot_read_customers(client, db_session):
+    from app.core.security import create_access_token, get_password_hash
+    from app.models.customer import Customer
+    from app.models.user import User, UserRole
+
+    other = Customer(name="Other Co", email="o@x.com")
+    mine = Customer(name="Mine", email="m@x.com")
+    db_session.add_all([other, mine])
+    await db_session.flush()
+    user = User(
+        username="cust_scope", email="cs@x.com",
+        hashed_password=get_password_hash("password123"), full_name="Cust",
+        role=UserRole.CUSTOMER, customer_id=mine.id, is_active=True,
+    )
+    db_session.add(user)
+    await db_session.commit()
+    headers = {"Authorization": f"Bearer {create_access_token(user.id, role='customer')}"}
+    assert (await client.get("/api/v1/customers", headers=headers)).status_code == 403
+    assert (await client.get(f"/api/v1/customers/{other.id}", headers=headers)).status_code == 403
