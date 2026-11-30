@@ -22,8 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { fetchAllCustomers } from '@/lib/fetchAllCustomers'
 import {
-  customersApi,
   locationsApi,
   type ManagedUser,
   type ManagedUserRole,
@@ -119,8 +119,8 @@ export function UserDialog({ open, onOpenChange, user, onSubmit }: UserDialogPro
 
   useEffect(() => {
     if (!open) return
-    customersApi.list({ page: 1, page_size: 100 }).then((res) => {
-      setCustomers(res.items.map((c) => ({ id: c.id, name: c.name })))
+    fetchAllCustomers().then((all) => {
+      setCustomers(all.map((c) => ({ id: c.id, name: c.name })))
     })
     locationsApi.list({ page: 1, page_size: 100 }).then((res) => {
       setLocations(res.items)
@@ -149,6 +149,9 @@ export function UserDialog({ open, onOpenChange, user, onSubmit }: UserDialogPro
           full_name: data.full_name,
           role: data.role,
           is_active: data.is_active,
+        }
+        if (data.role === 'customer') {
+          profile.customer_id = data.customer_id || undefined
         }
         if (data.password) {
           profile.password = data.password

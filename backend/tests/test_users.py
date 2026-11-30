@@ -198,3 +198,37 @@ async def test_assign_nonexistent_location_returns_404_with_clear_message(
     )
     assert response.status_code == 404
     assert str(fake_location_id) in response.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_update_user_links_customer(client, db_session, admin_headers, managed_user):
+    from app.models.customer import Customer
+
+    cust = Customer(name="Linked Co", email="l@x.com")
+    db_session.add(cust)
+    await db_session.commit()
+    await db_session.refresh(cust)
+
+    r = await client.put(
+        f"/api/v1/users/{managed_user.id}",
+        json={"role": "customer", "customer_id": str(cust.id)},
+        headers=admin_headers,
+    )
+    assert r.status_code == 200
+    assert r.json()["role"] == "customer"
+    assert r.json()["customer_id"] == str(cust.id)
+
+    # Moving off the customer role drops the link
+    r = await client.put(
+        f"/api/v1/users/{managed_user.id}", json={"role": "viewer"}, headers=admin_headers
+    )
+    assert r.status_code == 200
+    assert r.json()["customer_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_update_user_to_customer_requires_customer(client, admin_headers, managed_user):
+    r = await client.put(
+        f"/api/v1/users/{managed_user.id}", json={"role": "customer"}, headers=admin_headers
+    )
+    assert r.status_code == 400

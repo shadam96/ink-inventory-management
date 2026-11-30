@@ -15,8 +15,9 @@ import { QuantityInput } from '@/components/ui/quantity-input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { customersApi, pickingApi, deliveryNotesApi, type Customer, type Item } from '@/lib/api'
+import { pickingApi, deliveryNotesApi, type Customer, type Item } from '@/lib/api'
 import { fetchAllItems } from '@/lib/fetchAllItems'
+import { fetchAllCustomers } from '@/lib/fetchAllCustomers'
 import { getApiErrorMessage } from '@/lib/apiError'
 
 interface BatchOption {
@@ -57,9 +58,7 @@ export function CreateDeliveryNoteDialog({ open, onOpenChange, onCreated }: Crea
 
   useEffect(() => {
     if (!open) return
-    customersApi.list({ page_size: 100, is_active: true }).then((res) => {
-      setCustomers(res.items || [])
-    }).catch((error) => {
+    fetchAllCustomers().then(setCustomers).catch((error) => {
       console.error('Failed to fetch customers:', error)
     })
     fetchAllItems().then(setItems).catch((error) => {

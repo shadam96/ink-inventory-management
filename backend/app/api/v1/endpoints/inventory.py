@@ -54,6 +54,21 @@ def _item_response(item: Item, current_user: User) -> ItemResponse:
     return response
 
 
+async def _assert_barcode_free(
+    db: DbSession, barcode: str, exclude_item_id: Optional[UUID] = None
+) -> None:
+    """400 if another item already uses this barcode (the column is unique,
+    so a duplicate would otherwise surface as an unhandled 500)."""
+    query = select(Item.id).where(Item.barcode == barcode)
+    if exclude_item_id is not None:
+        query = query.where(Item.id != exclude_item_id)
+    if (await db.execute(query)).first() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"ברקוד {barcode} כבר קיים",  # Barcode already exists
+        )
+
+
 @router.get("", response_model=PaginatedResponse[ItemResponse])
 async def list_items(
     db: DbSession,
@@ -156,6 +171,9 @@ async def create_item(
             detail=f"מק\"ט {item_data.sku} כבר קיים",  # SKU already exists
         )
     
+    if item_data.barcode:
+        await _assert_barcode_free(db, item_data.barcode)
+
     item = Item(**item_data.model_dump())
     db.add(item)
     await db.commit()
@@ -226,6 +244,9 @@ async def update_item(
                 detail=f"מק\"ט {item_data.sku} כבר קיים",
             )
     
+    if item_data.barcode and item_data.barcode != item.barcode:
+        await _assert_barcode_free(db, item_data.barcode, exclude_item_id=item.id)
+
     # Update fields
     update_data = item_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():

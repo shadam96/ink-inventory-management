@@ -455,3 +455,22 @@ async def test_unauthorized_access(client: AsyncClient):
     assert response.status_code == 403
 
 
+
+
+@pytest.mark.asyncio
+async def test_duplicate_barcode_is_rejected_with_400(client, admin_headers):
+    body = {"sku": "BC-1", "name": "n", "supplier": "s", "barcode": "DUP-1", "cost_price": 1}
+    assert (await client.post("/api/v1/items", json=body, headers=admin_headers)).status_code == 201
+    other = {**body, "sku": "BC-2"}
+    assert (await client.post("/api/v1/items", json=other, headers=admin_headers)).status_code == 400
+
+    # Updating a different item onto that barcode is rejected too...
+    other["barcode"] = "UNIQUE-2"
+    created = await client.post("/api/v1/items", json=other, headers=admin_headers)
+    assert created.status_code == 201
+    item_id = created.json()["id"]
+    r = await client.put(f"/api/v1/items/{item_id}", json={"barcode": "DUP-1"}, headers=admin_headers)
+    assert r.status_code == 400
+    # ...but re-saving an item with its own barcode is fine.
+    r = await client.put(f"/api/v1/items/{item_id}", json={"barcode": "UNIQUE-2"}, headers=admin_headers)
+    assert r.status_code == 200

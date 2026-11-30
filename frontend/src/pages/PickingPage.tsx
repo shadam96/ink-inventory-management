@@ -25,8 +25,9 @@ import { Header } from '@/components/layout/Header'
 import { BarcodeScanner, type ScanResult } from '@/components/BarcodeScanner'
 import { PostPickDialog } from '@/components/PostPickDialog'
 import { formatDate, daysUntilExpiration, getExpirationStatus, cn } from '@/lib/utils'
-import { customersApi, pickingApi, receivingApi, type Item } from '@/lib/api'
+import { pickingApi, receivingApi, type Item } from '@/lib/api'
 import { fetchAllItems } from '@/lib/fetchAllItems'
+import { fetchAllCustomers } from '@/lib/fetchAllCustomers'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { addPendingOperation, isOnline } from '@/lib/offline'
 import { useAuthStore } from '@/store/auth'
@@ -148,8 +149,7 @@ function AdminPickingView() {
 
   async function fetchCustomers() {
     try {
-      const response = await customersApi.list()
-      setCustomers(response.items || [])
+      setCustomers(await fetchAllCustomers())
     } catch (error) {
       console.error('Failed to fetch customers:', error)
       toast.error(t('picking.fetchCustomersError'))

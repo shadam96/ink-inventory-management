@@ -33,6 +33,7 @@ class UserUpdate(BaseSchema):
     role: Optional[UserRole] = None
     is_active: Optional[bool] = None
     password: Optional[str] = Field(None, min_length=8, max_length=100)
+    customer_id: Optional[UUID] = None
 
 
 class UserResponse(UserBase, TimestampSchema):

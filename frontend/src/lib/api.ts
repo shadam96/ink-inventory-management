@@ -719,6 +719,7 @@ export interface UpdateUserData {
   role?: ManagedUserRole
   is_active?: boolean
   password?: string
+  customer_id?: string
 }
 
 export interface Location {

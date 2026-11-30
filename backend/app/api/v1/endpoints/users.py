@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import AdminUser, DbSession
 from app.core.security import get_password_hash
+from app.models.customer import Customer
 from app.models.location import Location
 from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
@@ -124,6 +125,26 @@ async def update_user(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="כתובת אימייל כבר קיימת",  # Email already exists
             )
+
+    # A CUSTOMER user must be linked to a real customer; other roles are
+    # never linked (a stale link would silently scope them to that customer).
+    new_role = update_data.get("role", user.role)
+    if new_role == UserRole.CUSTOMER:
+        new_customer_id = update_data.get("customer_id", user.customer_id)
+        if new_customer_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="יש לקשר משתמש לקוח ללקוח",  # A customer user must be linked to a customer
+            )
+        customer = await db.execute(select(Customer).where(Customer.id == new_customer_id))
+        if customer.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="לקוח לא נמצא",  # Customer not found
+            )
+        update_data["customer_id"] = new_customer_id
+    else:
+        update_data["customer_id"] = None
 
     for field, value in update_data.items():
         setattr(user, field, value)

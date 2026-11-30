@@ -45,7 +45,7 @@ async def list_customers(
     total = (await db.execute(count_query)).scalar() or 0
 
     # Paginate
-    query = query.offset((page - 1) * page_size).limit(page_size)
+    query = query.order_by(Customer.name, Customer.id).offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(query)
     customers = result.scalars().unique().all()
     
