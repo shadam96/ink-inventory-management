@@ -290,7 +290,8 @@
     "successDialogTitle": "Picking Completed Successfully",
     "referenceLabel": "Reference Number",
     "pickNote": "Pick Note",
-    "deliveryNote": "Delivery Note"
+    "deliveryNote": "Delivery Note",
+    "consumptionRemaining": "{{remaining}} still to record - choose the next batch"
   },
   "deliveryNotes": {
     "title": "Delivery Notes",
@@ -311,7 +312,12 @@
     "itemsCount": "{{count}} items",
     "batch": "Batch",
     "createSuccess": "Delivery note created",
-    "createError": "Error creating delivery note"
+    "createError": "Error creating delivery note",
+    "markIssued": "Mark as issued",
+    "markDelivered": "Mark as delivered",
+    "cancel": "Cancel note",
+    "statusUpdated": "Status updated",
+    "statusUpdateError": "Failed to update status"
   },
   "customers": {
     "machines": {

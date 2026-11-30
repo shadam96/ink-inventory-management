@@ -321,6 +321,11 @@ export const deliveryNotesApi = {
     return response.data
   },
   
+  updateStatus: async (id: string, status: 'issued' | 'delivered' | 'cancelled') => {
+    const response = await api.put(`/delivery-notes/${id}/status`, { status })
+    return response.data
+  },
+
   downloadPdf: async (id: string) => {
     const response = await api.get(`/delivery-notes/${id}/pdf`, {
       responseType: 'blob',

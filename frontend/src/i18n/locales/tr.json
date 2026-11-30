@@ -290,7 +290,8 @@
     "successDialogTitle": "Toplama Başarıyla Tamamlandı",
     "referenceLabel": "Referans Numarası",
     "pickNote": "Toplama Notu",
-    "deliveryNote": "İrsaliye"
+    "deliveryNote": "İrsaliye",
+    "consumptionRemaining": "{{remaining}} kaldı - sonraki partiyi seçin"
   },
   "deliveryNotes": {
     "title": "İrsaliyeler",
@@ -311,7 +312,12 @@
     "itemsCount": "{{count}} ürün",
     "batch": "Parti",
     "createSuccess": "İrsaliye oluşturuldu",
-    "createError": "İrsaliye oluşturulurken hata oluştu"
+    "createError": "İrsaliye oluşturulurken hata oluştu",
+    "markIssued": "Düzenlendi olarak işaretle",
+    "markDelivered": "Teslim edildi olarak işaretle",
+    "cancel": "İrsaliyeyi iptal et",
+    "statusUpdated": "Durum güncellendi",
+    "statusUpdateError": "Durum güncellenemedi"
   },
   "customers": {
     "machines": {

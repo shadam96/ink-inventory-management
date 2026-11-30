@@ -290,7 +290,8 @@
     "successDialogTitle": "Η Εκτέλεση Ολοκληρώθηκε με Επιτυχία",
     "referenceLabel": "Αριθμός Αναφοράς",
     "pickNote": "Σημείωμα Εκτέλεσης",
-    "deliveryNote": "Δελτίο Αποστολής"
+    "deliveryNote": "Δελτίο Αποστολής",
+    "consumptionRemaining": "Απομένουν {{remaining}} - επιλέξτε την επόμενη παρτίδα"
   },
   "deliveryNotes": {
     "title": "Δελτία Αποστολής",
@@ -311,7 +312,12 @@
     "itemsCount": "{{count}} είδη",
     "batch": "Παρτίδα",
     "createSuccess": "Το δελτίο αποστολής δημιουργήθηκε",
-    "createError": "Σφάλμα κατά τη δημιουργία δελτίου αποστολής"
+    "createError": "Σφάλμα κατά τη δημιουργία δελτίου αποστολής",
+    "markIssued": "Σήμανση ως εκδοθέν",
+    "markDelivered": "Σήμανση ως παραδοθέν",
+    "cancel": "Ακύρωση δελτίου",
+    "statusUpdated": "Η κατάσταση ενημερώθηκε",
+    "statusUpdateError": "Αποτυχία ενημέρωσης κατάστασης"
   },
   "customers": {
     "machines": {

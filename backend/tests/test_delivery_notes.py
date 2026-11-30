@@ -210,6 +210,41 @@ class TestDocumentService:
         assert dn.status == DeliveryNoteStatus.DELIVERED
         assert dn.delivery_date is not None
     
+    async def test_status_transitions_are_enforced(self, db_session, sample_customer, sample_batch, sample_user):
+        service = DocumentService(db_session)
+        dn = await service.create_delivery_note(
+            customer_id=sample_customer.id,
+            items=[{"batch_id": sample_batch.id, "quantity": Decimal("1")}],
+            user_id=sample_user.id,
+        )
+        # draft cannot jump straight to delivered
+        with pytest.raises(ValueError):
+            await service.update_delivery_note_status(dn.id, DeliveryNoteStatus.DELIVERED)
+        await service.update_delivery_note_status(dn.id, DeliveryNoteStatus.CANCELLED)
+        # a cancelled note cannot be revived
+        with pytest.raises(ValueError):
+            await service.update_delivery_note_status(dn.id, DeliveryNoteStatus.ISSUED)
+
+    async def test_create_rejects_quantity_over_available(self, db_session, sample_customer, sample_batch, sample_user):
+        service = DocumentService(db_session)
+        with pytest.raises(ValueError):
+            await service.create_delivery_note(
+                customer_id=sample_customer.id,
+                items=[{"batch_id": sample_batch.id, "quantity": sample_batch.quantity_available + 1}],
+                user_id=sample_user.id,
+            )
+
+    async def test_create_rejects_scrapped_batch(self, db_session, sample_customer, sample_batch, sample_user):
+        sample_batch.status = BatchStatus.SCRAP
+        await db_session.flush()
+        service = DocumentService(db_session)
+        with pytest.raises(ValueError):
+            await service.create_delivery_note(
+                customer_id=sample_customer.id,
+                items=[{"batch_id": sample_batch.id, "quantity": Decimal("1")}],
+                user_id=sample_user.id,
+            )
+
     async def test_update_nonexistent_delivery_note_status(self, db_session):
         """Test updating status of non-existent DN"""
         service = DocumentService(db_session)

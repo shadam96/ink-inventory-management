@@ -83,6 +83,10 @@ function AdminPickingView() {
   const [showScanner, setShowScanner] = useState(false)
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null)
   const [postPickRef, setPostPickRef] = useState<string | null>(null)
+  // The quantity the current suggestions were computed for - dispatch is
+  // blocked until they match what is typed, so a quick submit can't use
+  // allocations for an earlier quantity.
+  const [suggestedFor, setSuggestedFor] = useState<{ itemId: string; quantity: number } | null>(null)
 
   const {
     register,
@@ -177,6 +181,7 @@ function AdminPickingView() {
       setLifoSuggestions(response.lifo_suggestions || [])
       setTotalAvailable(response.total_available ?? 0)
       setCanFulfill(response.can_fulfill ?? true)
+      setSuggestedFor({ itemId: selectedItemId, quantity: qty })
     } catch (error) {
       if (requestId !== suggestionsRequestIdRef.current) return
       console.error('Failed to fetch suggestions:', error)
@@ -270,6 +275,8 @@ function AdminPickingView() {
       setSuggestions([])
       setSelectedBatchId(null)
       setPostPickRef(response.reference_number)
+      // Stock changed - refresh the counts the availability checks use.
+      fetchItems()
     } catch (error: any) {
       toast.error(getApiErrorMessage(error, t('picking.dispatchError')))
     } finally {
@@ -282,8 +289,13 @@ function AdminPickingView() {
     activeStrategy === 'lifo' ? lifoSuggestions :
     suggestions
 
+  const suggestionsCurrent =
+    !!suggestedFor &&
+    suggestedFor.itemId === selectedItemId &&
+    suggestedFor.quantity === (requestedQuantity || 0)
+
   const dispatchDisabled =
-    !canFulfill || submitting || activeSuggestions.length === 0 || !canSelectCustomer
+    !canFulfill || loading || !suggestionsCurrent || submitting || activeSuggestions.length === 0 || !canSelectCustomer
 
   return (
     <>
@@ -619,10 +631,21 @@ function CustomerPickingView() {
         notes,
       })
       toast.success(t('picking.consumptionRecorded', { batch: batch.batch_number }))
-      reset()
-      setSuggestions([])
-      setRecommendationIndex(0)
-      setShowAllBatches(false)
+      fetchItems()
+      // The requested amount may span several batches. Keep the item and
+      // ask for what is still outstanding instead of silently dropping it.
+      const remaining = (requestedQuantity || 0) - batch.suggested_quantity
+      if (remaining > 0) {
+        toast.info(t('picking.consumptionRemaining', { remaining }))
+        setValue('quantity', remaining)
+        setRecommendationIndex(0)
+        setShowAllBatches(false)
+      } else {
+        reset()
+        setSuggestions([])
+        setRecommendationIndex(0)
+        setShowAllBatches(false)
+      }
     } catch (error: any) {
       toast.error(getApiErrorMessage(error, t('picking.consumptionError')))
     } finally {

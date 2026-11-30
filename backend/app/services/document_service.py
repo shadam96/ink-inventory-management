@@ -24,7 +24,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.delivery_note import DeliveryNote, DeliveryNoteItem, DeliveryNoteStatus
 from app.models.customer import Customer
-from app.models.batch import Batch
+from app.models.batch import Batch, BatchStatus
 from app.models.item import Item
 from app.models.movement import Movement, MovementType
 from app.models.user import User
@@ -37,6 +37,17 @@ from app.services.pdf_text import (
     shape,
     shape_paragraph,
 )
+
+
+# Delivery note lifecycle: draft -> issued -> delivered -> invoiced, with
+# cancellation possible until the goods are delivered.
+ALLOWED_STATUS_TRANSITIONS = {
+    DeliveryNoteStatus.DRAFT: {DeliveryNoteStatus.ISSUED, DeliveryNoteStatus.CANCELLED},
+    DeliveryNoteStatus.ISSUED: {DeliveryNoteStatus.DELIVERED, DeliveryNoteStatus.CANCELLED},
+    DeliveryNoteStatus.DELIVERED: {DeliveryNoteStatus.INVOICED},
+    DeliveryNoteStatus.INVOICED: set(),
+    DeliveryNoteStatus.CANCELLED: set(),
+}
 
 
 class DocumentService:
@@ -93,6 +104,7 @@ class DocumentService:
         await self.db.flush()
         
         # Add items
+        requested: dict = {}
         for item_data in items:
             # Get batch to find item_id
             batch_query = select(Batch).where(Batch.id == item_data["batch_id"])
@@ -102,6 +114,14 @@ class DocumentService:
             batch = result.scalar_one_or_none()
             if not batch:
                 raise ValueError(f"אצווה לא נמצאה: {item_data['batch_id']}")
+            if batch.status != BatchStatus.ACTIVE or batch.expiration_date < date.today():
+                raise ValueError(f"אצווה {batch.batch_number} אינה זמינה למשלוח")  # Batch not available for delivery
+            requested[batch.id] = requested.get(batch.id, Decimal("0")) + Decimal(str(item_data["quantity"]))
+            if requested[batch.id] > batch.quantity_available:
+                raise ValueError(
+                    f"כמות לא מספיקה באצווה {batch.batch_number}. "
+                    f"זמין: {batch.quantity_available}, נדרש: {requested[batch.id]}"
+                )
             
             dn_item = DeliveryNoteItem(
                 delivery_note_id=delivery_note.id,
@@ -421,6 +441,11 @@ class DocumentService:
         if not dn:
             raise ValueError("תעודת משלוח לא נמצאה")
         
+        if new_status != dn.status:
+            if new_status not in ALLOWED_STATUS_TRANSITIONS.get(dn.status, set()):
+                raise ValueError(
+                    f"לא ניתן לעבור מסטטוס {dn.status.value} ל-{new_status.value}"
+                )  # Cannot change status from X to Y
         dn.status = new_status
         
         if new_status == DeliveryNoteStatus.ISSUED and not dn.issue_date:

@@ -299,7 +299,8 @@
     "successDialogTitle": "הליקוט בוצע בהצלחה",
     "referenceLabel": "מספר אסמכתא",
     "pickNote": "תעודת ליקוט",
-    "deliveryNote": "תעודת משלוח"
+    "deliveryNote": "תעודת משלוח",
+    "consumptionRemaining": "נותרו {{remaining}} לתיעוד - בחר את האצווה הבאה"
   },
   "deliveryNotes": {
     "title": "תעודות משלוח",
@@ -320,7 +321,12 @@
     "itemsCount": "{{count}} פריטים",
     "batch": "אצווה",
     "createSuccess": "תעודת המשלוח נוצרה",
-    "createError": "שגיאה ביצירת תעודת משלוח"
+    "createError": "שגיאה ביצירת תעודת משלוח",
+    "markIssued": "סמן כהונפקה",
+    "markDelivered": "סמן כנמסרה",
+    "cancel": "בטל תעודה",
+    "statusUpdated": "הסטטוס עודכן",
+    "statusUpdateError": "עדכון הסטטוס נכשל"
   },
   "customers": {
     "machines": {

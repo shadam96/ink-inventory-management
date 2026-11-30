@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText, Download, Eye, Plus } from 'lucide-react'
+import { FileText, Download, Eye, Plus, Send, PackageCheck, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +19,8 @@ import { SortableTableHead } from '@/components/SortableTableHead'
 import { CreateDeliveryNoteDialog } from '@/components/CreateDeliveryNoteDialog'
 import { formatDate } from '@/lib/utils'
 import { deliveryNotesApi } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/apiError'
+import { useAuthStore } from '@/store/auth'
 
 interface DeliveryNote {
   id: string
@@ -84,6 +87,19 @@ export function DeliveryNotesPage() {
     } catch (error) {
       console.error('Failed to download PDF:', error)
       alert(t('deliveryNotes.pdfDownloadError'))
+    }
+  }
+
+  const role = useAuthStore((s) => s.user?.role)
+  const canChangeStatus = role === 'admin' || role === 'manager' || role === 'warehouse_worker'
+
+  const handleStatusChange = async (id: string, status: 'issued' | 'delivered' | 'cancelled') => {
+    try {
+      await deliveryNotesApi.updateStatus(id, status)
+      toast.success(t('deliveryNotes.statusUpdated'))
+      fetchNotes()
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, t('deliveryNotes.statusUpdateError')))
     }
   }
 
@@ -191,6 +207,39 @@ export function DeliveryNotesPage() {
                         >
                           <Download className="w-4 h-4" />
                         </Button>
+                        {canChangeStatus && note.status === 'draft' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={t('deliveryNotes.markIssued')}
+                            onClick={() => handleStatusChange(note.id, 'issued')}
+                          >
+                            <Send className="w-4 h-4" />
+                          </Button>
+                        )}
+                        {canChangeStatus && note.status === 'issued' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title={t('deliveryNotes.markDelivered')}
+                            onClick={() => handleStatusChange(note.id, 'delivered')}
+                          >
+                            <PackageCheck className="w-4 h-4" />
+                          </Button>
+                        )}
+                        {canChangeStatus && (note.status === 'draft' || note.status === 'issued') && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive"
+                            title={t('deliveryNotes.cancel')}
+                            onClick={() => handleStatusChange(note.id, 'cancelled')}
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
