@@ -21,6 +21,15 @@ import type { Customer, CreateCustomerData } from '@/lib/api'
 
 import i18n from '@/i18n'
 
+/** Digits only, international 972 prefix folded to a leading 0 - mirrors
+ * normalize_phone in backend/app/services/customer_phones.py. */
+function normalizePhone(raw?: string): string {
+  let digits = (raw ?? '').replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (digits.startsWith('972')) digits = '0' + digits.slice(3)
+  return digits
+}
+
 const machineSchema = z.object({
   machine_type: z.string().min(1, i18n.t('customers.machines.typeRequired')),
   installation_date: z.string().optional().or(z.literal('')),
@@ -36,7 +45,13 @@ const customerSchema = z.object({
   is_vmi_customer: z.boolean(),
   notes: z.string().optional().or(z.literal('')),
   machines: z.array(machineSchema),
-})
+}).refine(
+  (d) => {
+    const a = normalizePhone(d.phone_primary)
+    return !a || a !== normalizePhone(d.phone_secondary)
+  },
+  { message: 'customers.phoneSameAsPrimary', path: ['phone_secondary'] },
+)
 
 type CustomerFormData = z.infer<typeof customerSchema>
 
@@ -182,6 +197,11 @@ export function CustomerDialog({ open, onOpenChange, customer, onSubmit }: Custo
                 placeholder="050-0000000"
                 dir="ltr"
               />
+              {errors.phone_secondary && (
+                <p className="text-sm text-destructive">
+                  {t(errors.phone_secondary.message ?? '')}
+                </p>
+              )}
             </div>
           </div>
 

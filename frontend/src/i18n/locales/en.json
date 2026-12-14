@@ -335,6 +335,7 @@
     "phone": "Phone",
     "phonePrimary": "Primary Phone",
     "phoneSecondary": "Secondary Phone",
+    "phoneSameAsPrimary": "Same as the primary phone",
     "email": "Email",
     "address": "Address",
     "addressPlaceholder": "Street, city",

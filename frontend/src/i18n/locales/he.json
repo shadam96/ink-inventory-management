@@ -344,6 +344,7 @@
     "phone": "טלפון",
     "phonePrimary": "טלפון ראשי",
     "phoneSecondary": "טלפון משני",
+    "phoneSameAsPrimary": "זהה לטלפון הראשי",
     "email": "אימייל",
     "address": "כתובת",
     "addressPlaceholder": "רחוב, עיר",

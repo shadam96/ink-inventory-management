@@ -335,6 +335,7 @@
     "phone": "Τηλέφωνο",
     "phonePrimary": "Κύριο Τηλέφωνο",
     "phoneSecondary": "Δευτερεύον Τηλέφωνο",
+    "phoneSameAsPrimary": "Ίδιο με το κύριο τηλέφωνο",
     "email": "Email",
     "address": "Διεύθυνση",
     "addressPlaceholder": "Οδός, πόλη",

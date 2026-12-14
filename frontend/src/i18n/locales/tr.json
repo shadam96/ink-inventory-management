@@ -335,6 +335,7 @@
     "phone": "Telefon",
     "phonePrimary": "Birincil Telefon",
     "phoneSecondary": "İkincil Telefon",
+    "phoneSameAsPrimary": "Birincil telefonla aynı",
     "email": "E-posta",
     "address": "Adres",
     "addressPlaceholder": "Sokak, şehir",

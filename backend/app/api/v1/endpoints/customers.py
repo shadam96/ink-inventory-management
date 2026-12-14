@@ -10,6 +10,7 @@ from app.api.deps import CurrentUser, DbSession, ManagerUser
 from app.models.customer import Customer, CustomerMachine
 from app.schemas.customer import CustomerCreate, CustomerResponse, CustomerUpdate
 from app.schemas.common import PaginatedResponse, MessageResponse
+from app.services.customer_phones import ensure_unique_customer_phones
 
 router = APIRouter()
 
@@ -69,6 +70,10 @@ async def create_customer(
     """Create a new customer"""
     payload = customer_data.model_dump()
     machines_data = payload.pop("machines", []) or []
+
+    await ensure_unique_customer_phones(
+        db, (payload.get("phone_primary"), payload.get("phone_secondary"))
+    )
 
     customer = Customer(**payload)
     for m in machines_data:
@@ -134,6 +139,19 @@ async def update_customer(
 
     update_data = customer_data.model_dump(exclude_unset=True)
     machines_data = update_data.pop("machines", None)
+
+    # Validate the phones the customer will end up with (sent values over
+    # stored ones), but only while it is active: an inactive record never
+    # conflicts, and reactivating it is checked here like any other edit.
+    if update_data.get("is_active", customer.is_active):
+        await ensure_unique_customer_phones(
+            db,
+            (
+                update_data.get("phone_primary", customer.phone_primary),
+                update_data.get("phone_secondary", customer.phone_secondary),
+            ),
+            exclude_customer_id=customer.id,
+        )
 
     for field, value in update_data.items():
         setattr(customer, field, value)
